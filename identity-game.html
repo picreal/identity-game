@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Мини-игра: Тождество или нет?</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f0f8ff;
+      margin: 0;
+      padding: 15px;
+      text-align: center;
+      color: #2c3e50;
+    }
+    #game-container {
+      max-width: 500px;
+      margin: 0 auto;
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+    #timer {
+      font-size: 1.2em;
+      font-weight: bold;
+      color: #e74c3c;
+      margin-bottom: 15px;
+    }
+    #expression {
+      font-size: 1.3em;
+      margin: 20px 0;
+      line-height: 1.6;
+    }
+    .btn {
+      padding: 12px 24px;
+      margin: 8px;
+      font-size: 1em;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    #yes-btn { background: #2ecc71; color: white; }
+    #no-btn { background: #e74c3c; color: white; }
+    #yes-btn:hover { background: #27ae60; }
+    #no-btn:hover { background: #c0392b; }
+
+    #stars {
+      margin-top: 15px;
+      font-size: 1.2em;
+      color: #f39c12;
+    }
+    #result {
+      margin-top: 15px;
+      font-weight: bold;
+      min-height: 24px;
+    }
+    #certificate {
+      margin-top: 20px;
+      padding: 15px;
+      background: #fff9c4;
+      border-radius: 8px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container">
+    <h2>🎮 Тождество или нет?</h2>
+    <div id="timer">Время: 60 с</div>
+    <div id="expression">Загрузка...</div>
+    <div>
+      <button id="yes-btn" class="btn">✅ Да</button>
+      <button id="no-btn" class="btn">❌ Нет</button>
+    </div>
+    <div id="result"></div>
+    <div id="stars">Звёзды: ⭐⭐⭐ (0/15)</div>
+    <div id="certificate">
+      🎉 Поздравляем! Ты — <strong>Мастер тождеств</strong>! 🎓
+    </div>
+  </div>
+
+  <script>
+    const questions = [
+      { left: "2(x + 3)", right: "2x + 6", answer: true },
+      { left: "(a + b)²", right: "a² + b²", answer: false },
+      { left: "(x² – 4) / (x – 2)", right: "x + 2", answer: true, note: "(при x ≠ 2)" },
+      { left: "3x + 5 – x", right: "2x + 5", answer: true },
+      { left: "√(x²)", right: "x", answer: false, note: "(верно только при x ≥ 0)" },
+      { left: "a² – b²", right: "(a – b)(a + b)", answer: true },
+      { left: "(x – 1)²", right: "x² – 1", answer: false },
+      { left: "5 – (2 – x)", right: "3 + x", answer: true },
+      { left: "x / x", right: "1", answer: true, note: "(при x ≠ 0)" },
+      { left: "(2x)²", right: "2x²", answer: false }
+    ];
+
+    let timeLeft = 60;
+    let score = 0;
+    let stars = 0;
+    let currentQuestion = null;
+    let timerInterval = null;
+
+    const timerEl = document.getElementById("timer");
+    const exprEl = document.getElementById("expression");
+    const resultEl = document.getElementById("result");
+    const starsEl = document.getElementById("stars");
+    const certEl = document.getElementById("certificate");
+
+    function shuffle(array) {
+      return [...array].sort(() => Math.random() - 0.5);
+    }
+
+    function startTimer() {
+      timerInterval = setInterval(() => {
+        timeLeft--;
+        timerEl.textContent = `Время: ${timeLeft} с`;
+        if (timeLeft <= 0) {
+          endGame();
+        }
+      }, 1000);
+    }
+
+    function showQuestion() {
+      if (questions.length === 0) {
+        exprEl.textContent = "Вопросы закончились!";
+        return;
+      }
+      const q = questions[Math.floor(Math.random() * questions.length)];
+      currentQuestion = q;
+      let display = `${q.left} &nbsp;&nbsp; ↔ &nbsp;&nbsp; ${q.right}`;
+      if (q.note) display += `<br><small style="color:#7f8c8d">${q.note}</small>`;
+      exprEl.innerHTML = display;
+      resultEl.textContent = "";
+    }
+
+    function checkAnswer(userAnswer) {
+      if (!currentQuestion) return;
+      const isCorrect = userAnswer === currentQuestion.answer;
+      resultEl.textContent = isCorrect ? "✅ Верно!" : "❌ Неверно!";
+      resultEl.style.color = isCorrect ? "#27ae60" : "#c0392b";
+
+      if (isCorrect) {
+        score++;
+        if (score % 5 === 0 && stars < 3) {
+          stars++;
+          updateStars();
+          if (stars === 3) {
+            certEl.style.display = "block";
+          }
+        }
+      }
+
+      setTimeout(showQuestion, 1200);
+    }
+
+    function updateStars() {
+      const fullStars = "⭐".repeat(stars);
+      const emptyStars = "☆".repeat(3 - stars);
+      starsEl.innerHTML = `Звёзды: ${fullStars}${emptyStars} (${score}/15)`;
+    }
+
+    function endGame() {
+      clearInterval(timerInterval);
+      exprEl.innerHTML = "<strong>Время вышло!</strong>";
+      document.getElementById("yes-btn").disabled = true;
+      document.getElementById("no-btn").disabled = true;
+      resultEl.textContent = `Ваш результат: ${score} правильных ответов.`;
+    }
+
+    // Инициализация
+    document.getElementById("yes-btn").addEventListener("click", () => checkAnswer(true));
+    document.getElementById("no-btn").addEventListener("click", () => checkAnswer(false));
+
+    startTimer();
+    showQuestion();
+    updateStars();
+  </script>
+</body>
+</html>
